@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace KinTraffic.Api.Controllers;
 
@@ -7,5 +8,6 @@ namespace KinTraffic.Api.Controllers;
 public class HealthController : ControllerBase
 {
     [HttpGet]
+    [AllowAnonymous]
     public IActionResult Get() => Ok(new { status = "KinTraffic API running" });
 }
