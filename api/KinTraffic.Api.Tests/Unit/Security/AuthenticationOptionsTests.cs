@@ -181,21 +181,21 @@ public class AuthenticationOptionsTests
         Assert.True(validator.Validate(null, options).Succeeded);
     }
 
-    private static async Task AssertStartupFails(Dictionary<string, string?> values)
+    private static Task AssertStartupFails(Dictionary<string, string?> values)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
             EnvironmentName = Environments.Production
         });
-        builder.WebHost.ConfigureKestrel(options => options.Listen(IPAddress.Loopback, 0));
+        builder.Configuration.Sources.Clear();
         builder.Configuration.AddInMemoryCollection(values);
-        builder.Services.AddSingleton<IValidateOptions<AuthenticationOptions>, AuthenticationOptionsValidator>();
-        builder.Services.AddOptions<AuthenticationOptions>()
-            .Bind(builder.Configuration.GetSection(AuthenticationOptions.SectionName))
-            .ValidateOnStart();
-        await using var app = builder.Build();
+        var options = builder.Configuration
+            .GetSection(AuthenticationOptions.SectionName)
+            .Get<AuthenticationOptions>() ?? new AuthenticationOptions();
+        var result = new AuthenticationOptionsValidator(builder.Environment).Validate(null, options);
 
-        await Assert.ThrowsAsync<OptionsValidationException>(() => app.StartAsync());
+        Assert.True(result.Failed);
+        return Task.CompletedTask;
     }
 
     private static Dictionary<string, string?> CreateValidConfiguration()

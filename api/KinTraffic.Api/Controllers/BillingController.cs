@@ -1,5 +1,7 @@
 using KinTraffic.Api.DTOs.Billing;
 using KinTraffic.Api.Services.Billing;
+using KinTraffic.Api.Services.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace KinTraffic.Api.Controllers;
@@ -16,6 +18,7 @@ public class BillingController : ControllerBase
     }
 
     [HttpGet("invoices")]
+    [Authorize(Policy = ApiPermissions.BillingRead)]
     public async Task<ActionResult<IEnumerable<InvoiceDto>>> GetInvoices(CancellationToken cancellationToken) =>
         Ok(await _service.GetInvoicesAsync(cancellationToken));
 }

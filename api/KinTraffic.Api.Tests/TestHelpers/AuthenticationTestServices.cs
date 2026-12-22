@@ -68,6 +68,7 @@ internal static class AuthenticationTestServices
             identityOptions.Lockout.MaxFailedAccessAttempts = options.MaxFailedAccessAttempts!.Value;
             identityOptions.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(options.LockoutDurationMinutes!.Value);
         })
+            .AddRoles<Microsoft.AspNetCore.Identity.IdentityRole>()
             .AddSignInManager()
             .AddEntityFrameworkStores<KinTrafficDbContext>()
             .AddKinTrafficPasswordPolicy(options);

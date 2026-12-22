@@ -1,6 +1,9 @@
+using System.Reflection;
 using KinTraffic.Api.Controllers;
+using KinTraffic.Api.Services.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Routing;
 using Xunit;
 
 namespace KinTraffic.Api.Tests.Unit.Controllers;
@@ -23,11 +26,36 @@ public class RouteCompatibilityTests
     }
 
     [Fact]
-    public void TrafficSignalsRoute_RequiresAuthorization()
+    public void EveryControllerAction_IsExplicitlyAnonymousOrPermissionProtected()
     {
-        var method = typeof(TrafficController).GetMethod(nameof(TrafficController.GetSignals));
+        var controllerTypes = typeof(AuthController).Assembly.GetTypes()
+            .Where(type => typeof(ControllerBase).IsAssignableFrom(type) && !type.IsAbstract)
+            .ToArray();
 
-        Assert.NotNull(method);
-        Assert.NotNull(method!.GetCustomAttributes(typeof(AuthorizeAttribute), inherit: false).SingleOrDefault());
+        foreach (var controllerType in controllerTypes)
+        {
+            foreach (var method in controllerType.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
+                         .Where(method => method.GetCustomAttributes<HttpMethodAttribute>().Any()))
+            {
+                var allowAnonymous = method.GetCustomAttributes<AllowAnonymousAttribute>().Any()
+                    || method.DeclaringType?.GetCustomAttributes<AllowAnonymousAttribute>().Any() == true;
+                var authorize = method.GetCustomAttributes<AuthorizeAttribute>().SingleOrDefault();
+
+                if (allowAnonymous)
+                {
+                    var isAuthAnonymous = controllerType == typeof(AuthController)
+                        && method.Name is nameof(AuthController.Login) or nameof(AuthController.Refresh) or nameof(AuthController.Logout);
+                    var isHealthAnonymous = controllerType == typeof(HealthController)
+                        && method.Name == nameof(HealthController.Get);
+                    Assert.True(isAuthAnonymous || isHealthAnonymous,
+                        $"Unexpected anonymous action: {controllerType.Name}.{method.Name}");
+                    continue;
+                }
+
+                Assert.NotNull(authorize);
+                Assert.False(string.IsNullOrWhiteSpace(authorize!.Policy));
+                Assert.Contains(authorize.Policy, ApiPermissions.All);
+            }
+        }
     }
 }
