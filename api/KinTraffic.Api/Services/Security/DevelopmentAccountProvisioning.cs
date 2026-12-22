@@ -12,6 +12,7 @@ public static class DevelopmentAccountProvisioning
 {
     public const string CommandFlag = "--provision-account";
     public const string UserNameFlag = "--username";
+    public const string RoleFlag = "--role";
 
     public static bool IsRequested(string[] args) => args.Contains(CommandFlag, StringComparer.Ordinal);
 
@@ -38,6 +39,12 @@ public static class DevelopmentAccountProvisioning
         if (string.IsNullOrWhiteSpace(userName))
         {
             throw new InvalidOperationException($"Provide an account name with '{UserNameFlag}'.");
+        }
+
+        var roleName = GetArgumentValue(args, RoleFlag);
+        if (!ApiRoles.IsKnown(roleName))
+        {
+            throw new InvalidOperationException($"Provide one supported role with '{RoleFlag}'.");
         }
 
         var connectionString = configuration.GetConnectionString("KinTraffic");
@@ -78,16 +85,36 @@ public static class DevelopmentAccountProvisioning
             options.Lockout.MaxFailedAccessAttempts = authentication.MaxFailedAccessAttempts.Value;
             options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(authentication.LockoutDurationMinutes.Value);
         })
+            .AddRoles<IdentityRole>()
             .AddEntityFrameworkStores<KinTrafficDbContext>()
             .AddKinTrafficPasswordPolicy(authentication);
 
         await using var provider = services.BuildServiceProvider();
         var userManager = provider.GetRequiredService<UserManager<KinTrafficIdentityAccount>>();
+        var roleManager = provider.GetRequiredService<RoleManager<IdentityRole>>();
+        if (await roleManager.FindByNameAsync(roleName!) is null)
+        {
+            var roleResult = await roleManager.CreateAsync(new IdentityRole(roleName!));
+            if (!roleResult.Succeeded && await roleManager.FindByNameAsync(roleName!) is null)
+            {
+                Console.Error.WriteLine("Development account provisioning failed validation.");
+                return 1;
+            }
+        }
+
         var account = new KinTrafficIdentityAccount { UserName = userName, Email = userName };
         var result = await userManager.CreateAsync(account, password);
         if (!result.Succeeded)
         {
             Console.Error.WriteLine("Account provisioning failed validation.");
+            return 1;
+        }
+
+        var roleAssignment = await userManager.AddToRoleAsync(account, roleName!);
+        if (!roleAssignment.Succeeded)
+        {
+            await userManager.DeleteAsync(account);
+            Console.Error.WriteLine("Development account provisioning failed validation.");
             return 1;
         }
 

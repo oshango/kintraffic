@@ -1,5 +1,7 @@
 using KinTraffic.Api.DTOs.WorkOrders;
 using KinTraffic.Api.Services.WorkOrders;
+using KinTraffic.Api.Services.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace KinTraffic.Api.Controllers;
@@ -16,6 +18,7 @@ public class WorkOrderController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Policy = ApiPermissions.WorkOrdersRead)]
     public async Task<ActionResult<IEnumerable<WorkOrderDto>>> GetWorkOrders(CancellationToken cancellationToken) =>
         Ok(await _service.GetWorkOrdersAsync(cancellationToken));
 }

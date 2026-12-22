@@ -1,5 +1,7 @@
 using KinTraffic.Api.DTOs.Traffic;
 using KinTraffic.Api.Services.Traffic;
+using KinTraffic.Api.Services.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace KinTraffic.Api.Controllers;
@@ -13,10 +15,12 @@ public class RoadSegmentsController : ControllerBase
     public RoadSegmentsController(RoadSegmentService service) => _service = service;
 
     [HttpGet]
+    [Authorize(Policy = ApiPermissions.SegmentsRead)]
     public async Task<ActionResult<IEnumerable<RoadSegmentDto>>> GetRoadSegments() =>
         Ok(await _service.GetAllAsync());
 
     [HttpGet("{id:int}")]
+    [Authorize(Policy = ApiPermissions.SegmentsRead)]
     public async Task<ActionResult<RoadSegmentDto>> GetRoadSegment(int id)
     {
         var segment = await _service.GetByIdAsync(id);
@@ -24,6 +28,7 @@ public class RoadSegmentsController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Policy = ApiPermissions.SegmentsWrite)]
     public async Task<ActionResult<RoadSegmentDto>> AddRoadSegment(RoadSegmentDto dto)
     {
         var segment = await _service.AddAsync(dto);

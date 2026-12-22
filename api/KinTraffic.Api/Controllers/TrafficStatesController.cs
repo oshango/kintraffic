@@ -1,5 +1,7 @@
 using KinTraffic.Api.DTOs.Traffic;
 using KinTraffic.Api.Services.Traffic;
+using KinTraffic.Api.Services.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace KinTraffic.Api.Controllers;
@@ -13,6 +15,7 @@ public class TrafficStatesController : ControllerBase
     public TrafficStatesController(TrafficStateService service) => _service = service;
 
     [HttpGet]
+    [Authorize(Policy = ApiPermissions.TrafficRead)]
     public async Task<ActionResult<IEnumerable<TrafficStateDto>>> GetTrafficStates(CancellationToken cancellationToken) =>
         Ok(await _service.GetTrafficStatesAsync(cancellationToken));
 }

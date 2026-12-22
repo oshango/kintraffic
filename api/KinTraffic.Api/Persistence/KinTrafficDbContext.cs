@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace KinTraffic.Api.Persistence;
 
-public class KinTrafficDbContext(DbContextOptions<KinTrafficDbContext> options) : IdentityUserContext<KinTrafficIdentityAccount>(options)
+public class KinTrafficDbContext(DbContextOptions<KinTrafficDbContext> options) : IdentityDbContext<KinTrafficIdentityAccount>(options)
 {
     public DbSet<Junction> Junctions => Set<Junction>();
     public DbSet<Device> Devices => Set<Device>();

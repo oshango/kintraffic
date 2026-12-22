@@ -1,5 +1,7 @@
 using KinTraffic.Api.DTOs.Contracts;
 using KinTraffic.Api.Services.Contracts;
+using KinTraffic.Api.Services.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace KinTraffic.Api.Controllers;
@@ -16,6 +18,7 @@ public class ContractController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Policy = ApiPermissions.ContractsRead)]
     public async Task<ActionResult<IEnumerable<ContractDto>>> GetContracts(CancellationToken cancellationToken) =>
         Ok(await _service.GetContractsAsync(cancellationToken));
 }

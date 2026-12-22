@@ -1,5 +1,7 @@
 using KinTraffic.Api.DTOs.Audit;
 using KinTraffic.Api.Services.Audit;
+using KinTraffic.Api.Services.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace KinTraffic.Api.Controllers;
@@ -16,6 +18,7 @@ public class AuditController : ControllerBase
     }
 
     [HttpGet("logs")]
+    [Authorize(Policy = ApiPermissions.AuditRead)]
     public async Task<ActionResult<IEnumerable<AuditLogDto>>> GetLogs(CancellationToken cancellationToken) =>
         Ok(await _service.GetLogsAsync(cancellationToken));
 }

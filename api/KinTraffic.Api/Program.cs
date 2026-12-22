@@ -17,6 +17,7 @@ using KinTraffic.Api.Services.Traffic;
 using KinTraffic.Api.Services.WorkOrders;
 using KinTraffic.Api.Persistence;
 using KinTraffic.Api.OpenApi;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -33,7 +34,21 @@ if (DevelopmentAccountProvisioning.IsRequested(args))
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddKinTrafficOpenApi();
-builder.Services.AddAuthorization();
+builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
+builder.Services.AddAuthorization(options =>
+{
+	options.FallbackPolicy = new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme)
+		.RequireAuthenticatedUser()
+		.AddRequirements(new PermissionRequirement(string.Empty))
+		.Build();
+
+	foreach (var permission in ApiPermissions.All)
+	{
+		options.AddPolicy(permission, policy => policy
+			.RequireAuthenticatedUser()
+			.AddRequirements(new PermissionRequirement(permission)));
+	}
+});
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddSingleton<IValidateOptions<AuthenticationOptions>, AuthenticationOptionsValidator>();
 builder.Services.AddOptions<AuthenticationOptions>()
@@ -69,6 +84,7 @@ builder.Services.AddIdentityCore<KinTrafficIdentityAccount>(options =>
 	options.Lockout.MaxFailedAccessAttempts = configuredAuthentication.MaxFailedAccessAttempts ?? 0;
 	options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(configuredAuthentication.LockoutDurationMinutes ?? 0);
 })
+	.AddRoles<IdentityRole>()
 	.AddSignInManager()
 	.AddEntityFrameworkStores<KinTrafficDbContext>()
 	.AddKinTrafficPasswordPolicy(configuredAuthentication);
